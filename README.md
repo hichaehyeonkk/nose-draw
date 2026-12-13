@@ -47,6 +47,39 @@ How it connects: browser-to-browser (WebRTC) through the free PeerJS connection 
 | Eraser | Stay still, then blink twice quickly | Switches pen ↔ eraser. Blinks while moving/drawing are ignored. Open and close your mouth to "eat" the drawing — the wider the bite, the more it erases. When everything is eaten, the pen turns ON automatically |
 | Done | Thumbs up with both hands 👍👍 (hold 0.9 s) | Shows the finished screen and saves the PNG. Buttons there can be pressed by pointing and holding |
 
+## 🧪 Nose Draw: Control Testing Lab (start page)
+
+Opening the prototype (`index.html`, Live Server, Flask `/` or GitHub Pages) lands straight in the lab. The earlier solo mode is `solo.html`, the party game `game.html` (not linked from the lab). A welcome message explains the idea; press **Start testing** (or Enter). Every test round starts with **all functions off** — "Switch on a function on the left to start" stays in the lower third until you switch the first one on (also after "Draw again").
+
+**Every function has its own switch** in the panel (mouse). Only what is switched on reacts. Where a control has variants **a / b / c, only one can be on** — switching one on turns the others off. Color picking and the texture brush share the pointing gesture, so they exclude each other too. Switched-on rows show **ON**, a green **LIVE** badge shows what is being triggered right now, switched-off tools are greyed out in the toolbar. "All on" turns on the first variant of each control.
+
+| # | Function | How |
+|---|---|---|
+| 1a | Start drawing: open your mouth | Mouth open = drawing (plays the same "pen on" sound as the tap), wider = thicker; talking pauses the pen |
+| 1b | Start drawing: tap your nose | Tap = pen on/off, mouth opening = stroke width |
+| 2 | Change color | Stretch out your index finger → the picker appears right at your fingertip; hold 1.5 s → "✓ locked in" |
+| 3 | Fill an area | Pen on, nose inside a closed shape, stick your tongue out briefly → filled right away with a random contrasting color |
+| 4a | Erase: eat your drawing | ONE real bite (wide open → closed) = eraser; big bites = big holes; tap nose = pen |
+| 4b | Erase: palm eraser | Palm to the camera = eraser right away, fixed medium size; keeps erasing through fast moves and short tracking gaps |
+| 5a | Clear all: tongue out 3 s | Keep the tongue out; a thin ring around the mouth fills, then everything is cleared (a short tongue only fills) |
+| 5b | Clear all: push it away | Hand edge to the camera → hint "clear all: push across the screen" appears; the bar fills while you push |
+| 5c | Clear all: cover your eyes | Two hands, one hand or the whole face → screen fades to black, canvas cleared; show your eyes → black fades away quickly |
+| 5d | Clear all: blow it away | Purse your lips and blow (puffed cheeks / leaning in help) → the drawing drifts off the screen |
+| 6a/b/c | Submit | One thumb up / two thumbs up / OK sign → "All done! Here is your masterpiece" on a floating card with confetti, buttons "Draw again" (fresh canvas) and "Download PNG" |
+| ♪ a/b | Stroke sounds | a: playful notes (faster = higher, color = pitch) · b: pencil scratch (louder when faster) |
+| 😉 | Wink | One wink (works without looking at the camera): party hat → top hat → princess crown → heart glasses → sunglasses → reading glasses → nothing |
+| 🌈 | Big toothy smile | While drawing (mouth open is fine): "You smiled! Rainbow pen activated", fine rainbow with a quiet sparkle; fades back to the chosen color |
+| 💞 | Multiplayer simulation | "Player two" draws along; touching pens → hearts |
+| ✨ | Wiggle magic | Wiggle the fingers of both hands → all lines start to boil/wiggle (WigglyPaint style); again = calm |
+| 🖼️ | Texture brush (experimental) | Point + hold 1.5 s to pick a piece of your room (open mouth = bigger area) → paint with it as a pattern |
+| Display | Tool icon next to the pen | One small icon of the tool in use |
+
+Progress indicators are small and on the camera image. Cleared by mistake? **Z** brings it back.
+
+**Tracking notes:** hats and glasses are turned by the chin → forehead direction, so they are always the right way up. The tongue and teeth are found in the camera image around the mouth (compared with your normal closed mouth); winks also use the shape of each eye; palm vs. hand edge is told apart by how wide the hand looks. Meters for all of this are in the **D** panel.
+
+Test keys: Space nose tap · E eraser · F fill · X clear · Z undo · W wink · R rainbow · H hearts · M wiggle · S submit · T hide panel · D meters. All thresholds are in `CFG` at the top of `static/lab.js`.
+
 ## Tuning
 
 - Press **D** for a panel with live tracking values (mouth, blink, motion, pucker, color pick, thumbs, shoulders…) and their thresholds (red marks).

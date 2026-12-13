@@ -138,3 +138,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-f
   background: #6c3fe0; color: #fff; font-weight: 700; font-size: 14px; text-decoration: none;
 }
 .party-link:hover { background: #5a2fd0; }
+.lab-link { background: var(--ink); margin-left: 6px; }
+.lab-link:hover { background: var(--accent); }

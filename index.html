@@ -3,76 +3,175 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Nose Draw</title>
+  <title>Nose Draw: Control Testing Lab</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="static/style.css" />
+  <link rel="stylesheet" href="static/lab.css" />
 </head>
 <body>
-  <!-- layer 0: live camera, mirrored, full screen -->
+  <!-- layer 0: live camera, mirrored · layer 1: drawing · layer 2: cursor, effects -->
   <video id="cam" playsinline muted></video>
-  <!-- layer 1: the drawing (transparent) -->
   <canvas id="art"></canvas>
-  <!-- layer 2: cursor, color picker -->
   <canvas id="ui"></canvas>
-  <!-- top layer: finger pointer for the finish-screen buttons (above the overlays) -->
-  <canvas id="top"></canvas>
+  <!-- 5c: the screen fades to black while your eyes are covered -->
+  <div id="blackout"></div>
 
   <div id="cam-status">Camera off</div>
+
+  <!-- ============ CONTROL TESTING LAB panel (mouse · T = collapse) ============ -->
+  <aside id="lab">
+    <header>
+      <div>
+        <p class="lab-kicker">👃 Nose Draw</p>
+        <h1>Control Testing Lab</h1>
+      </div>
+      <button id="lab-toggle" title="Collapse / expand (T)">▾</button>
+    </header>
+    <div class="lab-now"><span class="dot"></span><span id="lab-now">Starting camera…</span></div>
+
+    <div class="lab-body">
+      <div class="lab-bulk">
+        <span id="lab-count">2 of 11 functions on</span>
+        <button id="lab-all-on">All on</button><button id="lab-all-off">All off</button>
+      </div>
+
+      <h2>Basic controls</h2>
+      <p class="lab-hint top">Where a control has a / b / c, only one can be on at a time.</p>
+
+      <section class="ctl">
+        <p class="ctl-title"><span class="num">1</span> Start drawing</p>
+        <label class="opt" data-live="mouthDraw"><input type="checkbox" name="mouthDraw" />
+          <span><b>1a · Open your mouth</b><small>Mouth open = drawing (with the "pen on" sound), open more = thicker. Talking doesn't draw.</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="tapDraw"><input type="checkbox" name="tapDraw" />
+          <span><b>1b · Tap your nose</b><small>Tap = pen on/off, open your mouth more or less for the stroke width.</small></span><i class="led">LIVE</i></label>
+      </section>
+
+      <section class="ctl">
+        <p class="ctl-title"><span class="num">2</span> Change color</p>
+        <label class="opt" data-live="color"><input type="checkbox" name="color" />
+          <span><b>Point at your room</b><small>Stretch out your index finger — the picker appears at your fingertip. Hold 1.5 s → that color is locked in.</small></span><i class="led">LIVE</i></label>
+        <div class="color-now">
+          <span id="lab-color"></span>
+          <span><small>Current color</small><b id="lab-color-hex">Black (default)</b></span>
+          <em id="lab-color-state" class="hidden">✓ LOCKED IN</em>
+        </div>
+      </section>
+
+      <section class="ctl">
+        <p class="ctl-title"><span class="num">3</span> Fill an area</p>
+        <label class="opt" data-live="fill"><input type="checkbox" name="fill" />
+          <span><b>Stick your tongue out</b><small>Pen on and your nose inside a closed shape: stick your tongue out briefly → the shape is filled with a random color right away.</small></span><i class="led">LIVE</i></label>
+      </section>
+
+      <section class="ctl">
+        <p class="ctl-title"><span class="num">4</span> Erase</p>
+        <label class="opt" data-live="eat"><input type="checkbox" name="eat" />
+          <span><b>4a · Eat your drawing</b><small>One real bite (mouth wide open → closed) = eraser. Then big bites = big holes, small bites = small. Tap nose = pen.</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="wipe"><input type="checkbox" name="wipe" />
+          <span><b>4b · Palm eraser</b><small>Raise your hand, palm to the camera = eraser right away (medium size). Keeps erasing even when you move fast.</small></span><i class="led">LIVE</i></label>
+      </section>
+
+      <section class="ctl">
+        <p class="ctl-title"><span class="num">5</span> Clear all <span class="aka">(“Redo”)</span></p>
+        <label class="opt" data-live="tongueClear"><input type="checkbox" name="tongueClear" />
+          <span><b>5a · Tongue out for 3 s</b><small>Keep your tongue out — a thin ring around your mouth fills, then everything is gone. (A short tongue only fills.)</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="push"><input type="checkbox" name="push" />
+          <span><b>5b · Push it away</b><small>Hold the side of your hand to the camera — the hint appears — and push across the screen.</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="coverEyes"><input type="checkbox" name="coverEyes" />
+          <span><b>5c · Cover your eyes</b><small>Cover your eyes with both hands, one hand or your whole face: the screen fades to black and everything is gone. Show your eyes to continue.</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="blow"><input type="checkbox" name="blow" />
+          <span><b>5d · Blow it away</b><small>Purse your lips and blow (puffed cheeks or leaning in help) — the drawing is blown off the screen.</small></span><i class="led">LIVE</i></label>
+        <p class="lab-hint">Cleared by mistake? Press Z to bring it back.</p>
+      </section>
+
+      <section class="ctl">
+        <p class="ctl-title"><span class="num">6</span> Submit your drawing</p>
+        <label class="opt" data-live="submitOne"><input type="checkbox" name="submitOne" />
+          <span><b>6a · One thumb up</b><small>Hold a thumbs-up for a moment.</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="submitTwo"><input type="checkbox" name="submitTwo" />
+          <span><b>6b · Two thumbs up</b><small>Both thumbs up at the same time.</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="submitOk"><input type="checkbox" name="submitOk" />
+          <span><b>6c · OK sign</b><small>Thumb and index finger make a circle, the other fingers up.</small></span><i class="led">LIVE</i></label>
+      </section>
+
+      <h2>Sound</h2>
+      <section class="ctl">
+        <p class="ctl-title"><span class="num">♪</span> Strokes make a sound</p>
+        <label class="opt" data-live="soundPlay"><input type="checkbox" name="soundPlay" />
+          <span><b>a · Playful notes</b><small>Little tones like WigglyPaint — faster strokes = higher, every color sounds a bit different.</small></span><i class="led">LIVE</i></label>
+        <label class="opt" data-live="soundScratch"><input type="checkbox" name="soundScratch" />
+          <span><b>b · Pencil scratch</b><small>A soft scratching sound, louder when you draw faster.</small></span><i class="led">LIVE</i></label>
+      </section>
+
+      <h2>Gimmicks <span class="aka">(hidden features)</span></h2>
+      <label class="opt" data-live="wink"><input type="checkbox" name="wink" />
+        <span><b>😉 Wink</b><small>One wink: party hat → top hat → princess crown → heart glasses → sunglasses → reading glasses → nothing.</small></span><i class="led">LIVE</i></label>
+      <label class="opt" data-live="smile"><input type="checkbox" name="smile" />
+        <span><b>🌈 Big toothy smile</b><small>Smile wide with your teeth while drawing: soft rainbow pen with a quiet sparkle. It fades back to your color.</small></span><i class="led">LIVE</i></label>
+      <label class="opt" data-live="p2"><input type="checkbox" name="p2" />
+        <span><b>💞 Multiplayer simulation</b><small>"Player two" draws on your canvas. Touch their pen with yours → hearts.</small></span><i class="led">LIVE</i></label>
+      <label class="opt" data-live="wiggle"><input type="checkbox" name="wiggle" />
+        <span><b>✨ Wiggle magic</b><small>Wiggle the fingers of both hands like casting a spell: all lines start to wiggle. Again = calm.</small></span><i class="led">LIVE</i></label>
+
+      <h2>Experimental</h2>
+      <label class="opt" data-live="texture"><input type="checkbox" name="texture" />
+        <span><b>🖼️ Texture brush</b><small>Like color picking, but you pick a piece of your room: point and hold 1.5 s, open your mouth to make the area bigger. Then you paint with it. (Uses the pointing gesture instead of 2.)</small></span><i class="led">LIVE</i></label>
+
+      <h2>Display</h2>
+      <label class="opt"><input type="checkbox" name="toolIcon" />
+        <span><b>Tool icon next to the pen</b><small>A small icon of the tool you're using right now (pen, eraser, fill…) beside the pen circle.</small></span></label>
+
+      <p class="keys">Mouse: switch functions here · <b>T</b> hide panel · <b>D</b> meters<br/>
+        Test keys: Space nose tap · E eraser · F fill · X clear · Z undo · W wink · R rainbow · H hearts · M wiggle · S submit</p>
+    </div>
+  </aside>
 
   <!-- dev / tuning panel (toggle with D) -->
   <aside id="debug" class="hidden">
     <h3>Tuning <span>D to close</span></h3>
     <div id="meters"></div>
-    <label>Cursor
-      <select id="opt-mode">
-        <option value="direct">Direct (pen on your nose)</option>
-        <option value="amplified">Amplified (small moves, long lines)</option>
-      </select>
-    </label>
-    <label>Amplified sensitivity <input id="opt-sens" type="range" min="1.5" max="6" step="0.1" /></label>
-    <label class="check"><input id="opt-mesh" type="checkbox" /> Show face tracking points</label>
     <label>Event log</label>
     <pre id="event-log"></pre>
-    <p class="keys">C recenter cursor · D panel<br/>Test keys: Space pen · E eraser · Z undo</p>
   </aside>
 
-  <!-- status toast -->
   <div id="toast"></div>
+  <!-- shown until the first function is switched on -->
+  <div id="start-hint">👈 Switch on a function on the left to start</div>
 
-  <!-- intro -->
   <section id="intro">
     <div class="intro-card">
-      <div class="nose-badge">👃</div>
-      <h1>Are you ready to Nose Draw?</h1>
-      <p class="sub">Activate your nose with touching your nose with your index finger</p>
+      <div class="nose-badge">🧪</div>
+      <h1>Welcome to the Nose Draw Test Lab!</h1>
+      <p class="sub">Play around and try things out. Select functions on the left to activate them —
+        only what's switched on reacts to your face and hands. You can turn everything on and off at any time.</p>
       <p id="intro-status" class="status">Starting camera…</p>
-      <a class="party-link" href="game.html">🎮 Play the party game with friends (up to 4) →</a>
+      <button id="welcome-btn" disabled>Start testing →</button>
       <button id="start-btn" class="hidden">Try again</button>
     </div>
   </section>
 
-  <!-- finished -->
-  <section id="finish" class="hidden">
-    <div class="finish-card">
-      <p class="eyebrow" id="finish-eyebrow">👍👍 Thumbs up!</p>
-      <h2>Done! Masterpiece.</h2>
-      <img id="finish-img" alt="Finished drawing" />
-      <p id="finish-saved" class="status"></p>
-      <div class="finish-actions">
-        <a id="download-btn" download="nosedraw.png" data-point>Download PNG</a>
-        <button id="new-btn" data-point>New canvas</button>
+  <!-- 6: all done — the drawing on a card in front of the screen -->
+  <section id="done" class="hidden">
+    <div class="done-card">
+      <p class="eyebrow">🎉 All done!</p>
+      <h2>Here is your masterpiece</h2>
+      <div class="plane"><img id="done-img" alt="Your drawing" /></div>
+      <div class="done-actions">
+        <button id="again-btn" data-point>Draw again</button>
+        <a id="download-btn" download="nosedraw-masterpiece.png" data-point>Download PNG</a>
       </div>
-      <p class="hint">Touch your nose to keep drawing · point at a button and hold</p>
+      <p class="hint">Click, or point at a button and hold</p>
     </div>
   </section>
+  <canvas id="fx"></canvas>
 
-  <!-- toolbar: status display only (not clickable) -->
+  <!-- toolbar: status display only -->
   <nav id="toolbar" aria-label="Active tools">
     <div class="tool" data-tool="pen">
       <div class="ring"><div class="icon">
         <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 013 3L8.2 18.4z"/><path d="M13.5 7l3.5 3.5"/></svg>
       </div></div>
-      <b>Pen</b><small>Touch nose</small>
+      <b>Pen</b><small id="pen-hint">Tap nose</small>
       <i class="badge">OFF</i>
     </div>
     <div class="tool" data-tool="size">
@@ -81,29 +180,35 @@
     </div>
     <div class="tool" data-tool="color">
       <div class="ring"><div class="icon"><span id="color-swatch"></span></div></div>
-      <b>Color</b><small>Point &amp; hold</small>
+      <b>Color</b><small id="color-hint">Point &amp; hold</small>
+    </div>
+    <div class="tool" data-tool="fill">
+      <div class="ring"><div class="icon">
+        <svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11h14"/><path d="M20 15c0 1.5 1 2.5 1 3.5a1 1 0 01-2 0c0-1 1-2 1-3.5z"/></svg>
+      </div></div>
+      <b>Fill</b><small id="fill-hint">Tongue ↔</small>
     </div>
     <div class="divider"></div>
     <div class="tool" data-tool="eraser">
       <div class="ring"><div class="icon">
         <svg viewBox="0 0 24 24"><path d="M7 20h13"/><path d="M4.6 14.6l9.9-9.9a2 2 0 012.8 0l2 2a2 2 0 010 2.8L12 16.8 9.2 19.6a2 2 0 01-2.8 0l-1.8-1.8a2 2 0 010-2.8z"/><path d="M9.5 9.7l4.8 4.8"/></svg>
       </div></div>
-      <b>Eraser</b><small>Still + blink ×2</small>
+      <b>Eraser</b><small id="eraser-hint">Eat ×3</small>
     </div>
-    <div class="tool" data-tool="undo">
+    <div class="tool" data-tool="clear">
       <div class="ring"><div class="icon">
-        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
       </div></div>
-      <b>Undo</b><small>Shrug</small>
+      <b>Clear all</b><small id="clear-hint">Tongue</small>
     </div>
     <div class="tool" data-tool="done">
       <div class="ring"><div class="icon">
         <svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.3 0 2.2 1 2 2.3L12.5 10H18a2 2 0 012 2.3l-1.2 6A2 2 0 0116.8 20H7"/></svg>
       </div></div>
-      <b>Done</b><small>Thumbs up ×2</small>
+      <b>Submit</b><small id="done-hint">off</small>
     </div>
   </nav>
 
-  <script type="module" src="static/main.js"></script>
+  <script type="module" src="static/lab.js"></script>
 </body>
 </html>

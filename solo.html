@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nose Draw</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="static/style.css" />
+</head>
+<body>
+  <!-- layer 0: live camera, mirrored, full screen -->
+  <video id="cam" playsinline muted></video>
+  <!-- layer 1: the drawing (transparent) -->
+  <canvas id="art"></canvas>
+  <!-- layer 2: cursor, color picker -->
+  <canvas id="ui"></canvas>
+  <!-- top layer: finger pointer for the finish-screen buttons (above the overlays) -->
+  <canvas id="top"></canvas>
+
+  <div id="cam-status">Camera off</div>
+
+  <!-- dev / tuning panel (toggle with D) -->
+  <aside id="debug" class="hidden">
+    <h3>Tuning <span>D to close</span></h3>
+    <div id="meters"></div>
+    <label>Cursor
+      <select id="opt-mode">
+        <option value="direct">Direct (pen on your nose)</option>
+        <option value="amplified">Amplified (small moves, long lines)</option>
+      </select>
+    </label>
+    <label>Amplified sensitivity <input id="opt-sens" type="range" min="1.5" max="6" step="0.1" /></label>
+    <label class="check"><input id="opt-mesh" type="checkbox" /> Show face tracking points</label>
+    <label>Event log</label>
+    <pre id="event-log"></pre>
+    <p class="keys">C recenter cursor · D panel<br/>Test keys: Space pen · E eraser · Z undo</p>
+  </aside>
+
+  <!-- status toast -->
+  <div id="toast"></div>
+
+  <!-- intro -->
+  <section id="intro">
+    <div class="intro-card">
+      <div class="nose-badge">👃</div>
+      <h1>Are you ready to Nose Draw?</h1>
+      <p class="sub">Activate your nose with touching your nose with your index finger</p>
+      <p id="intro-status" class="status">Starting camera…</p>
+      <a class="party-link" href="game.html">🎮 Play the party game with friends (up to 4) →</a>
+      <a class="party-link lab-link" href="index.html">🧪 Control Testing Lab →</a>
+      <button id="start-btn" class="hidden">Try again</button>
+    </div>
+  </section>
+
+  <!-- finished -->
+  <section id="finish" class="hidden">
+    <div class="finish-card">
+      <p class="eyebrow" id="finish-eyebrow">👍👍 Thumbs up!</p>
+      <h2>Done! Masterpiece.</h2>
+      <img id="finish-img" alt="Finished drawing" />
+      <p id="finish-saved" class="status"></p>
+      <div class="finish-actions">
+        <a id="download-btn" download="nosedraw.png" data-point>Download PNG</a>
+        <button id="new-btn" data-point>New canvas</button>
+      </div>
+      <p class="hint">Touch your nose to keep drawing · point at a button and hold</p>
+    </div>
+  </section>
+
+  <!-- toolbar: status display only (not clickable) -->
+  <nav id="toolbar" aria-label="Active tools">
+    <div class="tool" data-tool="pen">
+      <div class="ring"><div class="icon">
+        <svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 013 3L8.2 18.4z"/><path d="M13.5 7l3.5 3.5"/></svg>
+      </div></div>
+      <b>Pen</b><small>Touch nose</small>
+      <i class="badge">OFF</i>
+    </div>
+    <div class="tool" data-tool="size">
+      <div class="ring"><div class="icon"><span id="size-dot"></span></div></div>
+      <b>Size</b><small>Open mouth</small>
+    </div>
+    <div class="tool" data-tool="color">
+      <div class="ring"><div class="icon"><span id="color-swatch"></span></div></div>
+      <b>Color</b><small>Point &amp; hold</small>
+    </div>
+    <div class="divider"></div>
+    <div class="tool" data-tool="eraser">
+      <div class="ring"><div class="icon">
+        <svg viewBox="0 0 24 24"><path d="M7 20h13"/><path d="M4.6 14.6l9.9-9.9a2 2 0 012.8 0l2 2a2 2 0 010 2.8L12 16.8 9.2 19.6a2 2 0 01-2.8 0l-1.8-1.8a2 2 0 010-2.8z"/><path d="M9.5 9.7l4.8 4.8"/></svg>
+      </div></div>
+      <b>Eraser</b><small>Still + blink ×2</small>
+    </div>
+    <div class="tool" data-tool="undo">
+      <div class="ring"><div class="icon">
+        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>
+      </div></div>
+      <b>Undo</b><small>Shrug</small>
+    </div>
+    <div class="tool" data-tool="done">
+      <div class="ring"><div class="icon">
+        <svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.3 0 2.2 1 2 2.3L12.5 10H18a2 2 0 012 2.3l-1.2 6A2 2 0 0116.8 20H7"/></svg>
+      </div></div>
+      <b>Done</b><small>Thumbs up ×2</small>
+    </div>
+  </nav>
+
+  <script type="module" src="static/main.js"></script>
+</body>
+</html>

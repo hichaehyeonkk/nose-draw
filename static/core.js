@@ -46,7 +46,7 @@ export async function loadTrackers() {
   const fs = await FilesetResolver.forVisionTasks(WASM);
   const base = (path) => ({ baseOptions: { modelAssetPath: path, delegate: "GPU" }, runningMode: "VIDEO" });
   const [face, hand, pose] = await Promise.all([
-    FaceLandmarker.createFromOptions(fs, { ...base(MODELS.face), numFaces: 1, outputFaceBlendshapes: true }),
+    FaceLandmarker.createFromOptions(fs, { ...base(MODELS.face), numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }),
     HandLandmarker.createFromOptions(fs, { ...base(MODELS.hand), numHands: 2 }),
     PoseLandmarker.createFromOptions(fs, { ...base(MODELS.pose), numPoses: 1 }),
   ]);
@@ -65,6 +65,7 @@ export function makeDetector(video, trackers) {
     const bs = {}; (face.faceBlendshapes?.[0]?.categories || []).forEach((c) => (bs[c.categoryName] = c.score));
     return {
       faceLm: face.faceLandmarks?.[0] || null,
+      faceM: face.facialTransformationMatrixes?.[0]?.data || null,   // 3D head pose (used for head roll)
       bs,
       hands: hands.landmarks || [],
       pose: lastPose,
@@ -173,6 +174,25 @@ function noise(dur, vol = 0.25, freq = 900) {
   f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
   src.buffer = buf; src.connect(f).connect(g).connect(AC.destination); src.start();
 }
+// stroke sounds (control testing lab)
+export function note(f, { vol = 0.05, dur = 0.09, type = "triangle" } = {}) { tone(f, dur, { vol, type }); }
+let scratchNode = null;
+export function scratch(level) {        // continuous pencil scratch, level 0..1
+  if (!AC || (!scratchNode && level <= 0)) return;   // nothing to do until it's needed
+  if (!scratchNode) {
+    const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 0.8;
+    const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 900;
+    const g = AC.createGain(); g.gain.value = 0;
+    src.connect(bp).connect(hp).connect(g).connect(AC.destination); src.start();
+    scratchNode = { g, bp };
+  }
+  const t = AC.currentTime;
+  scratchNode.g.gain.setTargetAtTime(Math.max(0, level) * 0.2, t, 0.03);
+  scratchNode.bp.frequency.setTargetAtTime(1700 + level * 2300, t, 0.05);
+}
 export const sfx = {
   ping: () => { tone(1568, 0.28, { vol: 0.22 }); tone(3136, 0.18, { vol: 0.06, delay: 0.01 }); }, // "ping!"
   off:  () => tone(1046, 0.16, { vol: 0.15, to: 620 }),
@@ -185,5 +205,22 @@ export const sfx = {
   eraser: () => { tone(330, 0.08, { vol: 0.15, type: "square" }); tone(220, 0.1, { vol: 0.12, type: "square", delay: 0.09 }); },
   chomp: () => { noise(0.09, 0.35, 700); tone(160, 0.08, { vol: 0.15, type: "square", to: 90 }); },
   done: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.3, { vol: 0.14, type: "triangle", delay: i * 0.1 })),
+  wheel: () => { tone(660, 0.1, { vol: 0.12 }); tone(990, 0.12, { vol: 0.12, delay: 0.07 }); },
+  shakeOff: () => { noise(0.18, 0.18, 1800); tone(520, 0.2, { vol: 0.1, to: 140, type: "triangle" }); },
+  // "blep" — a wobbly raspberry for sticking the tongue out
+  tongue: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 150 : 210, 0.06, { vol: 0.13, type: "sawtooth", delay: i * 0.045 }); tone(700, 0.12, { vol: 0.08, to: 1100, type: "triangle", delay: 0.28 }); },
+  // control testing lab
+  lock: () => { tone(1318, 0.1, { vol: 0.14, type: "triangle" }); tone(1760, 0.28, { vol: 0.14, type: "triangle", delay: 0.09 }); },
+  fill: () => { tone(300, 0.14, { vol: 0.16, to: 900 }); tone(900, 0.12, { vol: 0.08, type: "triangle", delay: 0.12 }); },
+  whoosh: () => { noise(0.5, 0.32, 2600); tone(700, 0.45, { vol: 0.07, to: 110, type: "sawtooth" }); },
+  gulp: () => { tone(420, 0.16, { vol: 0.16, to: 120 }); tone(260, 0.22, { vol: 0.12, to: 70, type: "triangle", delay: 0.14 }); },
+  hearts: () => [784, 988, 1318].forEach((f, i) => tone(f, 0.2, { vol: 0.12, delay: i * 0.07 })),
+  sparkle: () => [2093, 2637, 3136, 2637].forEach((f, i) => tone(f, 0.08, { vol: 0.05, type: "triangle", delay: i * 0.05 })),
+  wink: () => tone(1500, 0.09, { vol: 0.12, to: 2300, type: "triangle" }),
+  kiss: () => { noise(0.05, 0.3, 5000); tone(1400, 0.1, { vol: 0.12, to: 420 }); tone(700, 0.06, { vol: 0.07, type: "triangle", delay: 0.08 }); },
+  twinkle: () => tone(2300 + Math.random() * 1500, 0.14, { vol: 0.022 }),
+  magic: () => [880, 1175, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.18, { vol: 0.06, type: "triangle", delay: i * 0.05 })),
+  blow: () => { noise(0.7, 0.32, 1300); noise(0.45, 0.18, 3200); },
+  blackout: () => tone(320, 0.45, { vol: 0.09, to: 80 }),
   fanfare: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.28, { vol: 0.15, type: "triangle", delay: i * 0.13 })),
 };

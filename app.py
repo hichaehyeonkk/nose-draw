@@ -27,8 +27,19 @@ app = Flask(__name__)
 
 @app.route("/")
 def index():
-    # same index.html that VS Code Live Server opens
+    # same index.html that VS Code Live Server opens (= Nose Draw: Control Testing Lab)
     return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.route("/solo.html")
+def solo():
+    # the plain solo drawing mode (the start page is the Control Testing Lab)
+    return send_from_directory(BASE_DIR, "solo.html")
+
+
+@app.route("/lab.html")
+def lab():
+    return send_from_directory(BASE_DIR, "lab.html")
 
 
 @app.route("/game.html")
