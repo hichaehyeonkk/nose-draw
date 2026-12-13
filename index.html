@@ -12,8 +12,10 @@
   <video id="cam" playsinline muted></video>
   <!-- layer 1: the drawing (transparent) -->
   <canvas id="art"></canvas>
-  <!-- layer 2: live tracking + cursor + color wheel -->
+  <!-- layer 2: cursor, color picker -->
   <canvas id="ui"></canvas>
+  <!-- top layer: finger pointer for the finish-screen buttons (above the overlays) -->
+  <canvas id="top"></canvas>
 
   <div id="cam-status">Camera off</div>
 
@@ -21,14 +23,7 @@
   <aside id="debug" class="hidden">
     <h3>Tuning <span>D to close</span></h3>
     <div id="meters"></div>
-    <label>Color wheel trigger
-      <select id="opt-trigger">
-        <option value="tilt">Head tilt (either side)</option>
-        <option value="cheek">Puff cheeks</option>
-        <option value="brows">Raise eyebrows</option>
-      </select>
-    </label>
-    <label>Cursor mode
+    <label>Cursor
       <select id="opt-mode">
         <option value="direct">Direct (pen on your nose)</option>
         <option value="amplified">Amplified (small moves, long lines)</option>
@@ -36,7 +31,9 @@
     </label>
     <label>Amplified sensitivity <input id="opt-sens" type="range" min="1.5" max="6" step="0.1" /></label>
     <label class="check"><input id="opt-mesh" type="checkbox" /> Show face tracking points</label>
-    <p class="keys">C recenter cursor · D panel<br/>Test keys: Space pen · E eraser · Z undo · K color wheel</p>
+    <label>Event log</label>
+    <pre id="event-log"></pre>
+    <p class="keys">C recenter cursor · D panel<br/>Test keys: Space pen · E eraser · Z undo</p>
   </aside>
 
   <!-- status toast -->
@@ -48,23 +45,24 @@
       <div class="nose-badge">👃</div>
       <h1>Are you ready to Nose Draw?</h1>
       <p class="sub">Activate your nose with touching your nose with your index finger</p>
-      <button id="start-btn">Turn on camera &amp; start</button>
-      <p id="intro-status" class="status"></p>
+      <p id="intro-status" class="status">Starting camera…</p>
+      <a class="party-link" href="game.html">🎮 Play the party game with friends (up to 4) →</a>
+      <button id="start-btn" class="hidden">Try again</button>
     </div>
   </section>
 
   <!-- finished -->
   <section id="finish" class="hidden">
     <div class="finish-card">
-      <p class="eyebrow">👍👍 Thumbs up!</p>
+      <p class="eyebrow" id="finish-eyebrow">👍👍 Thumbs up!</p>
       <h2>Done! Masterpiece.</h2>
       <img id="finish-img" alt="Finished drawing" />
       <p id="finish-saved" class="status"></p>
       <div class="finish-actions">
-        <a id="download-btn" download="nosedraw.png">Download PNG</a>
-        <button id="new-btn">New canvas</button>
+        <a id="download-btn" download="nosedraw.png" data-point>Download PNG</a>
+        <button id="new-btn" data-point>New canvas</button>
       </div>
-      <p class="hint">Touch your nose to keep drawing</p>
+      <p class="hint">Touch your nose to keep drawing · point at a button and hold</p>
     </div>
   </section>
 
@@ -83,7 +81,7 @@
     </div>
     <div class="tool" data-tool="color">
       <div class="ring"><div class="icon"><span id="color-swatch"></span></div></div>
-      <b>Color</b><small id="color-hint">Tilt head</small>
+      <b>Color</b><small>Point &amp; hold</small>
     </div>
     <div class="divider"></div>
     <div class="tool" data-tool="eraser">

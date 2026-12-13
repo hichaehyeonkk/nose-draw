@@ -31,6 +31,12 @@ def index():
     return send_from_directory(BASE_DIR, "index.html")
 
 
+@app.route("/game.html")
+def game():
+    # the multiplayer party game (players join with ?room=... links)
+    return send_from_directory(BASE_DIR, "game.html")
+
+
 @app.after_request
 def allow_live_server(resp):
     # lets the page opened by Live Server (port 5500) save drawings through this server
