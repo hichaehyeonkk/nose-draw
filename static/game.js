@@ -24,6 +24,10 @@ const CFG = {
   gain: 1.4,                               // your pen point moves this much more on the canvas than in your camera
   minWidth: 3, maxWidth: 34, jawMin: 0.04, jawMax: 0.65,
   activateDist: 0.6,                       // fingertip within this many face widths of the pen point = pointing at it
+  penHoldMs: 150,                          // pen on/off: fingertip stays on the pen point this long…
+  penReleaseMs: 400,                       // …and must be clearly away this long before the next toggle
+  penCooldown: 900,
+  penPause: 1.0,                           // a fingertip this close to the pen point pauses drawing (no stray lines while reaching)
   pickHold: 1100, pickMoveTol: 0.035, pickMinFaceDist: 1.6,   // eyedropper
   biteOpen: 0.22, biteClose: 0.10, biteMin: 14, biteMax: 80,   // eating
 };
@@ -40,6 +44,8 @@ const me = {
   penN: null, mouthN: null, noseN: null, touching: false, faceVisible: false, hands: [],
   pick: { active: false, p: 0, rgb: null, anchor: null, start: 0, latched: false, lostAt: 0, tipN: null, posN: null },
   bite: { open: false, max: 0 },
+  penOn: true, handNearPen: false, penDist: Infinity,
+  tt: { on: false, inSince: 0, awaySince: 0, last: 0 },   // pen-point touch state (on/off toggle)
 };
 const players = new Map();   // id → { id, name, slot, color, ready, point, score, touching, penN, mouthN, cur, last, stream }
 const pendingStreams = new Map();
@@ -289,6 +295,7 @@ function updateTilesHud(now) {
     let badge = "";
     if (G.phase === "lobby") badge = p.ready ? "✓ Ready" : "📖 Reading…";
     else if (G.phase === "activate") badge = G.actOk[p.id] ? "☝️ ✓ Activated" : "☝️ Point at it!";
+    else if (G.phase === "draw") { const on = p.id === me.id ? me.penOn : p.cur?.on !== 0; badge = on ? "✏️ Pen ON" : "⏸ Pen OFF"; }
     T.badge.textContent = badge; T.badge.classList.toggle("hidden", !badge);
     T.el.classList.toggle("ok", G.phase === "activate" && !!G.actOk[p.id]);
     // eaten pixels
@@ -321,7 +328,7 @@ function drawTileOverlay(T, p, now) {
     const q = map(mouthN); c.strokeStyle = p.color; c.lineWidth = 4;
     c.beginPath(); c.arc(q.x, q.y, 16, 0, Math.PI * 2); c.stroke();
   }
-  if (isMe && G.phase === "activate") {                     // your fingertips, to help aim
+  if (isMe && (G.phase === "activate" || G.phase === "draw")) {   // your fingertips, to help aim
     for (const hh of me.hands) { const q = map({ x: 1 - hh[8].x, y: hh[8].y }); c.fillStyle = "#4fc3f7"; c.beginPath(); c.arc(q.x, q.y, 6, 0, Math.PI * 2); c.fill(); }
   }
   if (isMe && me.pick.active && me.pick.rgb) {               // eyedropper
@@ -395,7 +402,8 @@ function processPicker(det, fw, now) {
   const pk = me.pick;
   const vw = video.videoWidth, vh = video.videoHeight;
   const far = (hh) => me.noseN && Math.hypot((1 - hh[8].x - me.noseN.x) * vw, (hh[8].y - me.noseN.y) * vh) / (fw * vw) > CFG.pickMinFaceDist;
-  const h = G.phase === "draw" && fw ? det.hands.find((hh) => isPointing(hh) && far(hh)) : null;
+  const nearPen = (hh) => me.penN && Math.hypot((1 - hh[8].x - me.penN.x) * vw, (hh[8].y - me.penN.y) * vh) / (fw * vw) < CFG.penPause;
+  const h = G.phase === "draw" && fw ? det.hands.find((hh) => isPointing(hh) && far(hh) && !nearPen(hh)) : null;
   if (!h) {
     pk.active = false; pk.p = 0; pk.lostAt ||= now;
     if (now - pk.lostAt > 350) { pk.latched = false; pk.anchor = null; pk.rgb = null; }
@@ -411,6 +419,24 @@ function processPicker(det, fw, now) {
   pk.p = clamp((now - pk.start) / CFG.pickHold);
   if (pk.p >= 1) { pk.latched = true; me.ink = rgbHex(pk.rgb); sfx.pick(); toast(`🎨 Color picked ${me.ink}`); }
 }
+// Pen on/off: touch your pen point with your index finger (like the nose touch in solo mode).
+// Debounced: the finger has to stay a moment, and be clearly gone before the next toggle,
+// because the hand tracker often drops out for a frame while a finger covers the face.
+function penToggle(best, now) {
+  const t = me.tt;
+  const inZone = best < CFG.activateDist;
+  const away = best > CFG.activateDist * 1.6;            // includes "no hand seen"
+  if (inZone) { t.inSince ||= now; t.awaySince = 0; }
+  else { t.inSince = 0; if (away) t.awaySince ||= now; }
+  if (!t.on && inZone && now - t.inSince >= CFG.penHoldMs) {
+    t.on = true;
+    if (now - t.last > CFG.penCooldown) {
+      t.last = now; me.penOn = !me.penOn;
+      if (me.penOn) { sfx.ping(); toast("✏️ Pen ON"); } else { sfx.off(); toast("⏸ Pen OFF — move freely"); }
+    }
+  } else if (t.on && t.awaySince && now - t.awaySince >= CFG.penReleaseMs) t.on = false;
+}
+
 function localFrame(det, now) {
   const f = det.faceLm, pl = det.poseLm;
   me.faceVisible = !!f; me.hands = det.hands;
@@ -421,15 +447,17 @@ function localFrame(det, now) {
   me.mouthN = bodyPoint("mouth", f, pl);
   me.noseN = bodyPoint("nose", f, pl);
   const fw = faceWidth(f);
-  // activation: index fingertip on your pen point
-  me.touching = false;
+  // index fingertip → your pen point (activation, and pen on/off while drawing)
+  let best = Infinity;
   if (me.penN && fw) {
     const vw = video.videoWidth, vh = video.videoHeight;
-    for (const h of det.hands) if (indexExtended(h)) {
-      const d = Math.hypot((1 - h[8].x - me.penN.x) * vw, (h[8].y - me.penN.y) * vh) / (fw * vw);
-      if (d < CFG.activateDist) me.touching = true;
-    }
+    for (const h of det.hands) if (indexExtended(h))
+      best = Math.min(best, Math.hypot((1 - h[8].x - me.penN.x) * vw, (h[8].y - me.penN.y) * vh) / (fw * vw));
   }
+  me.penDist = best;
+  me.touching = best < CFG.activateDist;
+  me.handNearPen = best < CFG.penPause;
+  if (G.phase === "draw") penToggle(best, now);
   processPicker(det, fw, now);
   if (!players.size || G.phase === "lobby") return;
 
@@ -437,13 +465,14 @@ function localFrame(det, now) {
   let pen = null, mouth = null;
   if (me.penN) { const c = toCanvas(me.penN); pen = { x: pf.x.filter(c.x, now), y: pf.y.filter(c.y, now) }; } else { pf.x.reset(); pf.y.reset(); }
   if (me.mouthN) { const c = toCanvas(me.mouthN); mouth = { x: pf.mx.filter(c.x, now), y: pf.my.filter(c.y, now) }; }
-  const down = G.phase === "draw" && !!pen && !me.pick.active;
+  const down = G.phase === "draw" && !!pen && !me.pick.active && me.penOn && !me.handNearPen;
   const msg = {
     t: "f", down, x: pen ? Math.round(pen.x) : -99, y: pen ? Math.round(pen.y) : -99,
     w: Math.round(me.width * 10) / 10, c: me.ink || myPlayer()?.color || "#18181b",
     pn: r3(me.penN), mn: r3(me.mouthN), tch: me.touching,
     mx: mouth ? Math.round(mouth.x) : -99, my: mouth ? Math.round(mouth.y) : -99,
     mr: Math.round(biteRadius(Math.max(me.jaw, CFG.biteOpen))), mo: me.bite.open ? 1 : 0, pk: me.pick.active ? 1 : 0,
+    on: me.penOn ? 1 : 0, hp: me.handNearPen ? 1 : 0,
   };
   applyFrame(me.id, msg);
   send(msg);
@@ -485,6 +514,7 @@ function onPhase(phase, ms = 0, data = {}) {
   if (phase === "activate") { sfx.beep(); G.actP = 0; G.actOk = {}; }
   if (phase === "draw") {
     clearBoard(); sfx.go();
+    me.penOn = true; Object.assign(me.tt, { on: true, inSince: 0, awaySince: 0, last: now });
     toast(data.forced ? "⏱ Time's up — GO!" : "✏️ GO! Draw!");
   }
   if (phase === "eat") {
@@ -572,7 +602,9 @@ function updateHud(now) {
   if (G.phase === "lobby") banner = "Everyone reads How to play, then presses Start";
   else if (G.phase === "assign") banner = now < G.rouletteUntil ? "🎲 Picking everyone's pen point…" : `Your pen point: ${pt}`;
   else if (G.phase === "activate") banner = `☝️ Point at your ${pt} and hold it there!`;
-  else if (G.phase === "draw") banner = `✏️ Draw with your ${pt}! · open mouth = thicker · point & hold = pick a color`;
+  else if (G.phase === "draw") banner = me.penOn
+    ? `✏️ Draw with your ${pt}! · touch your ${pt} = pen on/off · open mouth = thicker`
+    : `⏸ Pen OFF — move to a new spot, then touch your ${pt} to draw again`;
   else if (G.phase === "eat") banner = "😋 EAT the drawing! Open & close your mouth — bigger bites eat more";
   else if (G.phase === "results") banner = "🏆 Results";
   $("#banner").textContent = banner;
@@ -598,12 +630,17 @@ function drawFx() {
   for (const p of players.values()) {
     const m = p.cur; if (!m || m.x < 0) continue;
     if (G.phase === "draw") {
-      const r = Math.max(4, m.w / 2);
-      fx.globalAlpha = m.pk ? 0.4 : 1;
-      fx.fillStyle = m.c; fx.beginPath(); fx.arc(m.x, m.y, r, 0, Math.PI * 2); fx.fill();
-      fx.strokeStyle = p.color; fx.lineWidth = 3; fx.beginPath(); fx.arc(m.x, m.y, r + 4, 0, Math.PI * 2); fx.stroke();
-      fx.globalAlpha = 1;
-      tag(`${p.name} · ${pointLabel(p.point || "")}`, m.x, m.y - r - 18, p.color);
+      const r = Math.max(4, m.w / 2), off = m.on === 0;
+      if (off) {                                   // pen OFF: dashed ring, no fill
+        fx.setLineDash([6, 6]); fx.strokeStyle = p.color; fx.lineWidth = 3;
+        fx.beginPath(); fx.arc(m.x, m.y, r + 4, 0, Math.PI * 2); fx.stroke(); fx.setLineDash([]);
+      } else {
+        fx.globalAlpha = m.pk || m.hp ? 0.4 : 1;
+        fx.fillStyle = m.c; fx.beginPath(); fx.arc(m.x, m.y, r, 0, Math.PI * 2); fx.fill();
+        fx.strokeStyle = p.color; fx.lineWidth = 3; fx.beginPath(); fx.arc(m.x, m.y, r + 4, 0, Math.PI * 2); fx.stroke();
+        fx.globalAlpha = 1;
+      }
+      tag(`${p.name} · ${pointLabel(p.point || "")}${off ? " · OFF" : ""}`, m.x, m.y - r - 18, p.color);
     } else if (G.phase === "eat" && m.mx >= 0) {
       fx.strokeStyle = p.color; fx.lineWidth = 4; fx.fillStyle = m.mo ? p.color + "33" : "transparent";
       fx.beginPath(); fx.arc(m.mx, m.my, m.mr, 0, Math.PI * 2); fx.fill(); fx.stroke();

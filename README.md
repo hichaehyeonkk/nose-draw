@@ -28,7 +28,7 @@ The camera only works on 127.0.0.1 / localhost. An internet connection is needed
 2. Everyone reads How to play and presses **Got it — Start!**. The game starts when everyone in the room is ready (a host alone can use *Start alone (test)*).
 3. **Pen points**: every player gets a different random body part (shoulder, eye, ear, mouth, tongue, forehead, chin, top of the head). It's shown on your face tile and next to your cursor on the canvas.
 4. **Activate**: everyone points their index finger at their own pen point. When all players are pointing, a 3-2-1 countdown runs (it restarts if someone lets go; after 20 s the game starts anyway).
-5. **Draw — 60 s** on the shared canvas with your pen point. Open your mouth for thicker lines; point at something in your room and hold to pick its color.
+5. **Draw — 60 s** on the shared canvas with your pen point. The pen starts ON; **touch your pen point with your index finger to turn the pen OFF / ON** (lift it to move to a new spot). Drawing pauses while your finger is near the pen point. Open your mouth for thicker lines; point at something in your room and hold to pick its color.
 6. **Eat — 10 s**: open and close your mouth to bite the drawing. Bigger bites eat more. What you eat turns into your player color, and each bite shows "+N px".
 7. **Podium**: 1st, 2nd and 3rd by pixels eaten. The host can press **Play again**.
 
