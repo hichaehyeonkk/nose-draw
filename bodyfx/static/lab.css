@@ -1,0 +1,141 @@
+/* Nose Draw: Control Testing Lab — panel on the left (clickable, above the intro) */
+:root { --live: #1fa855; }
+
+#cam-status { left: auto; right: 16px; top: auto; bottom: 20px; }
+
+#lab {
+  position: fixed; left: 14px; top: 14px; bottom: 14px; width: 296px; z-index: 11;
+  display: flex; flex-direction: column;
+  background: rgba(255,255,255,.97); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.14); font-size: 12px; overflow: hidden;
+}
+#lab header { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 14px 8px; }
+#lab .lab-kicker { margin: 0; color: var(--accent); font-weight: 800; font-size: 11px; letter-spacing: .04em; }
+#lab h1 { margin: 2px 0 0; font-size: 19px; letter-spacing: -0.02em; line-height: 1.1; }
+#lab-toggle { border: 0; background: #f3f2ef; border-radius: 9px; width: 30px; height: 26px; cursor: pointer; font-size: 13px; }
+#lab.min { bottom: auto; }
+#lab.min .lab-body { display: none; }
+#lab.min #lab-toggle { transform: rotate(-90deg); }
+
+/* "what is happening now" line */
+.lab-now {
+  margin: 0 12px 8px; padding: 9px 12px; border-radius: 12px; background: var(--ink); color: #fff;
+  font-weight: 700; font-size: 13px; display: flex; gap: 8px; align-items: center; min-height: 20px;
+}
+.lab-now .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); flex: none; animation: pulse 1.2s infinite; }
+
+.lab-body { overflow-y: auto; padding: 0 12px 12px; }
+#lab h2 { margin: 14px 2px 6px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+#lab h2 .aka, .ctl-title .aka { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* one control = a card */
+.ctl { border: 1.5px solid var(--line); border-radius: 13px; padding: 7px 7px 6px; margin-bottom: 8px; transition: border-color .15s, box-shadow .15s; }
+.ctl-title { margin: 2px 4px 5px; font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.ctl-title .num { width: 19px; height: 19px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; display: grid; place-items: center; flex: none; }
+.ctl-title .aka { color: var(--muted); font-size: 11px; }
+
+/* every function = one row with a switch; ON rows are clearly marked */
+#lab .opt { display: flex; gap: 9px; align-items: flex-start; padding: 8px 8px 8px 7px; border-radius: 10px; cursor: pointer; position: relative; border: 1.5px solid transparent; }
+#lab .opt:hover { background: #f6f5f2; }
+#lab .opt span { display: flex; flex-direction: column; min-width: 0; }
+#lab .opt b { font-size: 12.5px; padding-right: 34px; }
+#lab .opt small { color: var(--muted); font-size: 11px; margin-top: 2px; line-height: 1.35; }
+/* the switch */
+#lab .opt input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 1px 0 0;
+  width: 30px; height: 18px; border-radius: 99px; background: #d9d7d2; position: relative; cursor: pointer; transition: background .15s;
+}
+#lab .opt input[type=checkbox]::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s;
+}
+#lab .opt input[type=checkbox]:checked { background: var(--accent); }
+#lab .opt input[type=checkbox]:checked::after { transform: translateX(12px); }
+#lab .opt:has(input:checked) { background: #fff1ec; border-color: var(--accent); }
+#lab .opt:not(:has(input:checked)) b { color: #6b6b73; }
+#lab .opt:has(input:checked)::before {
+  content: "ON"; position: absolute; right: 7px; top: 7px; font-size: 9px; font-weight: 800;
+  letter-spacing: .06em; color: #fff; background: var(--accent); padding: 2px 6px; border-radius: 99px;
+}
+#lab .lab-hint { color: var(--muted); font-size: 11px; margin: 4px 6px 2px; }
+#lab .ctl .opt + .opt { margin-top: 4px; }
+#lab .lab-bulk { display: flex; align-items: center; gap: 6px; margin: 4px 2px 0; font-size: 11px; color: var(--muted); font-weight: 600; }
+#lab .lab-bulk span { margin-right: auto; }
+#lab .lab-bulk button { font: inherit; font-weight: 700; font-size: 11px; border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 9px; cursor: pointer; color: var(--ink); }
+#lab .lab-bulk button:hover { border-color: var(--ink); }
+
+/* LIVE: this function is being triggered right now */
+.led {
+  display: none; position: absolute; right: 7px; top: 7px; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: .06em;
+  color: #fff; background: var(--live); padding: 2px 7px; border-radius: 99px; animation: pulse 1s infinite;
+}
+#lab .opt.live { border-color: var(--live); box-shadow: 0 0 0 3px rgba(31,168,85,.2); background: #effaf3; }
+#lab .opt.live > .led { display: inline-block; }
+#lab .opt.live::before { display: none; }   /* LIVE takes the place of ON */
+@keyframes pulse { 50% { opacity: .45; } }
+
+/* switched-off tools are greyed out in the toolbar */
+.tool.off { opacity: .32; filter: grayscale(1); }
+
+/* welcome */
+#welcome-btn {
+  margin-top: 14px; font: inherit; font-weight: 700; font-size: 16px; padding: 12px 26px; border-radius: 99px;
+  border: 0; background: var(--accent); color: #fff; cursor: pointer;
+}
+#welcome-btn:disabled { background: #c9c7c2; cursor: default; }
+#welcome-btn:not(:disabled):hover { background: var(--ink); }
+#intro .sub { max-width: 560px; margin-left: auto; margin-right: auto; line-height: 1.5; }
+
+/* current color + "locked in" */
+.color-now { display: flex; align-items: center; gap: 10px; margin: 4px 6px 2px; padding: 7px 8px; background: #f6f5f2; border-radius: 10px; }
+#lab-color { width: 30px; height: 30px; border-radius: 50%; background: #18181b; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--line); flex: none; }
+#lab-color.just-locked { animation: locked .9s ease; }
+@keyframes locked { 0% { transform: scale(1); } 30% { transform: scale(1.35); box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--live); } 100% { transform: scale(1); } }
+.color-now span:nth-child(2) { display: flex; flex-direction: column; }
+.color-now small { color: var(--muted); font-size: 10.5px; }
+.color-now b { font-size: 13px; font-variant-numeric: tabular-nums; }
+#lab-color-state { margin-left: auto; font-style: normal; font-weight: 800; font-size: 10px; color: #fff; background: var(--live); padding: 3px 8px; border-radius: 99px; }
+
+#lab .keys { color: var(--muted); line-height: 1.55; margin: 14px 4px 0; font-size: 10.5px; }
+
+/* toolbar: room for 6 tools, keep clear of the panel */
+#toolbar { left: calc(50% + 155px); }
+@media (max-width: 1100px) { #toolbar { left: auto; right: 14px; transform: none; } }
+#intro { padding-left: 310px; }
+
+#lab .lab-hint.top { margin: -2px 2px 8px; }
+
+/* 5c: fade to black while the eyes are covered (in slowly, out quickly) */
+#blackout { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9; transition: opacity .2s ease-out; }
+#blackout.on { opacity: 1; transition: opacity .45s ease-in; }
+
+/* 6: all done — the drawing floats on a card in front of the screen */
+#fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 31; pointer-events: none; }
+#done { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(15,15,20,.45); backdrop-filter: blur(4px); padding-left: 310px; }
+.done-card { background: #fff; border-radius: 26px; padding: 26px 30px 22px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: fly-in .7s cubic-bezier(.2,1.3,.4,1); }
+.done-card .eyebrow { margin: 0; color: var(--accent); font-weight: 800; }
+.done-card h2 { margin: 4px 0 14px; font-size: clamp(24px, 3vw, 38px); letter-spacing: -0.02em; }
+.plane { perspective: 900px; }
+#done-img { display: block; max-width: min(56vw, 820px); max-height: 52vh; border-radius: 14px; border: 1px solid var(--line); background: #fff;
+  box-shadow: 0 18px 50px rgba(0,0,0,.18); transform: rotateX(8deg) rotateY(-6deg); animation: plane 4s ease-in-out infinite alternate; }
+@keyframes plane { to { transform: rotateX(-4deg) rotateY(6deg) translateY(-6px); } }
+@keyframes fly-in { from { transform: translateY(60px) scale(.85) rotate(-3deg); opacity: 0; } }
+.done-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+.done-actions button, .done-actions a {
+  font: inherit; font-weight: 700; font-size: 15px; padding: 11px 22px; border-radius: 99px; cursor: pointer; text-decoration: none;
+  border: 0; background: var(--accent); color: #fff;
+}
+.done-actions a { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+.done-card .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+#toolbar { gap: 2px; }
+
+/* "switch on a function" — lower third, centered over the camera image */
+#start-hint {
+  position: fixed; left: calc(50% + 155px); top: 66%; transform: translate(-50%, -50%); z-index: 6;
+  padding: 14px 24px; border-radius: 99px; background: rgba(24,24,27,.82); color: #fff;
+  font-weight: 700; font-size: 18px; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .3s;
+}
+#start-hint.show { opacity: 1; animation: hint-bob 2.4s ease-in-out infinite; }
+@keyframes hint-bob { 50% { transform: translate(-50%, calc(-50% - 5px)); } }
+@media (max-width: 1100px) { #start-hint { left: 50%; } }

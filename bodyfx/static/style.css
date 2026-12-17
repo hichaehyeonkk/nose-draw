@@ -1,0 +1,142 @@
+:root {
+  --ink: #18181b;
+  --muted: #8a8a93;
+  --paper: #ffffff;
+  --line: #e7e5e0;
+  --accent: #ff5a36;           /* "nose red" */
+  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: var(--font); color: var(--ink); }
+.hidden { display: none !important; }
+
+/* layer stack: live camera → drawing → tracking/cursor → toolbar & overlays */
+#cam, #art, #ui, #top { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+#top { z-index: 30; pointer-events: none; }
+#cam { object-fit: cover; transform: scaleX(-1); z-index: 0; }   /* mirror mode */
+#art { z-index: 1; background: transparent; }
+#ui { z-index: 2; pointer-events: none; }
+
+#cam-status {
+  position: fixed; left: 16px; top: 16px; z-index: 5; padding: 6px 12px; border-radius: 99px;
+  font-size: 12px; font-weight: 600; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(6px);
+}
+
+/* ---------- tuning panel ---------- */
+#debug label.check { display: flex; align-items: center; gap: 6px; }
+#debug label.check input { width: auto; margin: 0; }
+#debug {
+  position: fixed; top: 16px; right: 16px; width: 220px; z-index: 5;
+  background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; font-size: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.08);
+}
+#debug h3 { margin: 0 0 8px; font-size: 13px; display: flex; justify-content: space-between; }
+#debug h3 span { color: var(--muted); font-weight: 500; }
+#debug label { display: block; margin-top: 10px; color: #444; }
+#debug select, #debug input { width: 100%; margin-top: 4px; }
+#debug .keys { color: var(--muted); line-height: 1.5; margin: 10px 0 0; }
+.meter { display: grid; grid-template-columns: 70px 1fr 34px; align-items: center; gap: 6px; margin: 3px 0; }
+.meter .bar { height: 6px; background: #eee; border-radius: 3px; position: relative; overflow: hidden; }
+.meter .bar i { position: absolute; inset: 0 auto 0 0; background: var(--ink); border-radius: 3px; }
+.meter .bar em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent); }
+.meter span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* ---------- toast ---------- */
+#toast {
+  position: fixed; top: 22px; left: 50%; transform: translate(-50%, -12px);
+  padding: 10px 18px; border-radius: 99px; background: var(--ink); color: #fff;
+  font-weight: 600; font-size: 15px; opacity: 0; transition: .25s ease; z-index: 6; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- intro / finish overlays ---------- */
+#intro, #finish {
+  position: fixed; inset: 0; display: grid; place-items: center; z-index: 10;
+  background: rgba(255,255,255,.86); backdrop-filter: blur(6px);
+  transition: opacity .5s ease;
+}
+/* intro stays see-through so you can see your face while touching your nose */
+#intro { background: rgba(0,0,0,.18); backdrop-filter: none; place-items: end center; padding-bottom: 7vh; }
+#intro .intro-card {
+  background: rgba(255,255,255,.88); backdrop-filter: blur(10px); border-radius: 28px;
+  padding: 28px 40px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+#intro .nose-badge { font-size: 40px; margin-bottom: 4px; }
+#intro h1 { font-size: clamp(28px, 4vw, 48px) !important; }
+#intro.fade { opacity: 0; pointer-events: none; }
+.intro-card { text-align: center; max-width: 720px; padding: 24px; }
+.nose-badge { font-size: 64px; margin-bottom: 8px; animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+#intro h1 { font-size: clamp(34px, 5.4vw, 64px); letter-spacing: -0.03em; line-height: 1.05; margin: 0; font-weight: 800; }
+#intro .sub { margin: 10px 0 20px; font-size: 16px; color: var(--muted); }
+#start-btn, .finish-actions a, .finish-actions button {
+  font: inherit; font-weight: 700; font-size: 15px; padding: 13px 26px; border-radius: 99px;
+  border: 0; background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; display: inline-block;
+}
+#start-btn:hover { background: var(--accent); }
+.status { min-height: 1.4em; color: var(--muted); font-size: 14px; margin-top: 18px; }
+.status.ok { color: #14945a; font-weight: 600; }
+
+.finish-card { text-align: center; padding: 24px; }
+.finish-card .eyebrow { margin: 0; color: var(--accent); font-weight: 700; }
+.finish-card h2 { font-size: 44px; margin: 6px 0 18px; letter-spacing: -0.02em; }
+#finish-img { max-width: min(70vw, 900px); max-height: 52vh; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 16px 48px rgba(0,0,0,.12); background: #fff; }
+.finish-actions { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+.finish-actions button { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+.finish-card .hint { color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+/* ---------- toolbar (status only) ---------- */
+#toolbar {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 4;
+  display: flex; align-items: flex-start; gap: 6px; padding: 10px 14px 8px;
+  background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: 0 10px 32px rgba(0,0,0,.10); pointer-events: none; user-select: none;
+}
+.divider { width: 1px; align-self: stretch; background: var(--line); margin: 4px 6px 18px; }
+.tool { width: 74px; display: flex; flex-direction: column; align-items: center; position: relative; transition: transform .2s ease; }
+.tool .ring {
+  --p: 0; width: 52px; height: 52px; border-radius: 50%; padding: 3px;
+  background: conic-gradient(var(--accent) calc(var(--p) * 360deg), transparent 0);
+}
+.tool .icon {
+  width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center;
+  background: #f3f2ef; color: var(--ink); transition: background .2s, color .2s;
+}
+.tool svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tool b { font-size: 12px; margin-top: 5px; }
+.tool small { font-size: 10.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; }
+.tool .badge {
+  position: absolute; top: -4px; right: 6px; font-style: normal; font-size: 9px; font-weight: 800;
+  padding: 2px 5px; border-radius: 99px; background: #d4d4d8; color: #fff;
+}
+
+/* active states */
+.tool.active .icon { background: var(--ink); color: #fff; }
+.tool.active { transform: translateY(-4px); }
+.tool[data-tool="pen"].on .badge { background: var(--accent); }
+.tool.flash .icon { animation: flash .6s ease; }
+@keyframes flash { 0% { background: var(--accent); color: #fff; transform: scale(1.15); } 100% { transform: scale(1); } }
+.tool[data-tool="eraser"].eating .icon svg { animation: chomp .35s ease-in-out infinite alternate; }
+@keyframes chomp { to { transform: scale(.85) rotate(-8deg); } }
+
+#size-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); transition: width .08s, height .08s; }
+.tool.active #size-dot { background: #fff; }
+#color-swatch { display: block; width: 26px; height: 26px; border-radius: 50%; background: #18181b; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line); }
+#event-log { margin: 4px 0 0; padding: 6px 8px; background: #f3f2ef; border-radius: 8px; font-size: 10.5px; line-height: 1.45; max-height: 120px; overflow: auto; white-space: pre-wrap; }
+
+/* point-and-hold targets: progress bar fills while the finger stays on them */
+[data-point] { --p: 0; position: relative; overflow: hidden; }
+[data-point]::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 4px;
+  width: calc(var(--p) * 100%); background: var(--accent);
+}
+.pt-hover { transform: translateY(-3px); box-shadow: 0 0 0 3px var(--accent); }
+.finish-actions .pt-hover { box-shadow: 0 0 0 3px var(--accent); }
+.party-link {
+  display: inline-block; margin-top: 10px; padding: 10px 18px; border-radius: 99px;
+  background: #6c3fe0; color: #fff; font-weight: 700; font-size: 14px; text-decoration: none;
+}
+.party-link:hover { background: #5a2fd0; }
+.lab-link { background: var(--ink); margin-left: 6px; }
+.lab-link:hover { background: var(--accent); }

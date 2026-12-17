@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nose Draw Party</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="static/game.css" />
+  <!-- PeerJS: browser-to-browser connections (video + game data), no game server needed -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+</head>
+<body class="game" data-phase="lobby">
+  <!-- tracking source: your own camera (hidden; your tile shows the same stream) -->
+  <video id="cam" playsinline muted></video>
+
+  <main id="stage">
+    <header class="g-top">
+      <div class="pill" id="phase-pill">Lobby</div>
+      <h1 class="g-title">🎨 Nose Draw Party</h1>
+      <div class="pill" id="timer-pill">⏱ —</div>
+    </header>
+    <div class="banner" id="banner">Waiting for players…</div>
+    <div id="board-wrap">
+      <div id="board">
+        <canvas id="ink" width="1280" height="720"></canvas>   <!-- everyone's drawing -->
+        <canvas id="marks" width="1280" height="720"></canvas> <!-- eaten areas, tinted in the eater's color -->
+        <canvas id="fx" width="1280" height="720"></canvas>    <!-- cursors, crumbs, +px pops -->
+        <div id="center-msg"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- participants: live faces -->
+  <footer id="tiles"></footer>
+
+  <!-- 1) create / join -->
+  <section id="lobby" class="overlay">
+    <div class="card">
+      <div class="big-emoji">👃🎨😋</div>
+      <h2>Nose Draw Party</h2>
+      <p class="sub">Draw with a random body part, then race to <b>eat</b> the drawing. 2–4 players.</p>
+      <label class="field">Your name <input id="name" maxlength="14" placeholder="e.g. Julia" autocomplete="off" /></label>
+      <button id="create-btn" class="primary" disabled>Create a room</button>
+      <button id="join-btn" class="primary hidden" disabled>Join room</button>
+      <p id="lobby-status" class="status">Starting camera…</p>
+      <a class="back" href="index.html">← Solo drawing</a>
+    </div>
+  </section>
+
+  <!-- 2) How to play -->
+  <section id="howto" class="overlay hidden">
+    <div class="card howto">
+      <h2>How to play</h2>
+      <ol class="steps">
+        <li><span>🎲</span><div><b>Get a secret pen point.</b> Everyone gets a different body part — ear, chin, shoulder, forehead…</div></li>
+        <li><span>☝️</span><div><b>Activate it.</b> During the 3-second countdown, point your index finger at your pen point and keep it there.</div></li>
+        <li><span>✏️</span><div><b>Draw for 60 seconds</b> on the shared canvas with that body part. <b>Touch your pen point with your finger to lift the pen (OFF) or put it down again (ON)</b> — move to a new spot while it's off. Open your mouth for thicker lines. Point at anything in your room and hold to pick its color.</div></li>
+        <li><span>😋</span><div><b>When the bell rings, EAT the drawing!</b> Open and close your mouth to take bites — bigger bites eat more. You have 10 seconds.</div></li>
+        <li><span>🏆</span><div><b>Whoever eats the most pixels wins.</b></div></li>
+      </ol>
+      <div id="invite" class="invite hidden">
+        <span>Invite friends with this link:</span>
+        <div class="invite-row"><input id="invite-link" readonly /><button id="copy-btn">Copy</button></div>
+      </div>
+      <div id="ready-list"></div>
+      <div class="howto-actions">
+        <button id="ready-btn" class="primary">Got it — Start!</button>
+        <button id="solo-btn" class="ghost hidden">Start alone (test)</button>
+      </div>
+      <p class="status" id="howto-status"></p>
+    </div>
+  </section>
+
+  <!-- 3) podium -->
+  <section id="podium" class="overlay hidden">
+    <canvas id="confetti"></canvas>
+    <div class="card podium-card">
+      <h2>🏆 Who ate the most?</h2>
+      <div class="podium" id="podium-cols"></div>
+      <div id="podium-rest"></div>
+      <div class="howto-actions">
+        <button id="again-btn" class="primary hidden">Play again</button>
+        <a id="dl-btn" class="ghost" download="nose-draw-party.png">Download drawing</a>
+      </div>
+      <p class="status" id="podium-status"></p>
+    </div>
+  </section>
+
+  <section id="fatal" class="overlay hidden"><div class="card"><h2>😕</h2><p id="fatal-msg"></p><a class="primary" href="game.html">Back to start</a></div></section>
+  <div id="toast"></div>
+
+  <script type="module" src="static/game.js"></script>
+</body>
+</html>

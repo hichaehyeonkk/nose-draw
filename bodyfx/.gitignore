@@ -1,0 +1,12 @@
+# finished drawings stay local (folder itself is kept via .gitkeep)
+drawings/*
+!drawings/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# macOS / editors
+.DS_Store
