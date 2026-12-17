@@ -18,6 +18,7 @@ const CFG = {
   drawSec: +(Q.get("draw") || 60),         // test with ?draw=20&eat=5
   eatSec: +(Q.get("eat") || 10),
   assignMs: 2600,                          // roulette before the pen points are revealed
+  promptMs: 5000,                          // how long the drawing prompt is shown before activation
   activateHold: 3000,                      // everyone must point at their pen point this long
   activateTimeout: 20000,                  // …or the game starts anyway after this
   maxPlayers: 4,
@@ -32,6 +33,15 @@ const CFG = {
   biteOpen: 0.22, biteClose: 0.10, biteMin: 14, biteMax: 80,   // eating
 };
 const COLORS = ["#ff4d6d", "#3a86ff", "#22c55e", "#ff9f1c"];
+// Abstract drawing prompts — one is picked at random each round (edit freely)
+const PROMPTS = [
+  "Loneliness", "A Monday morning", "Freedom", "The smell of rain", "Nostalgia", "Chaos", "Time running out",
+  "A secret", "Jealousy", "First love", "Silence", "Déjà vu", "Being late", "Hope", "Infinity", "A bad idea",
+  "Growing up", "Homesick", "Gravity", "Luck", "Last night's dream", "Boredom", "Pure happiness", "Fear of the dark",
+  "A white lie", "Balance", "Too much coffee", "A forgotten memory", "The future", "Inner peace", "Anger", "Curiosity",
+  "Change", "Friendship", "The end of summer", "Midnight", "Stress", "Calm", "A surprise", "Wanting more",
+  "Sunday evening", "Waiting", "Courage", "An awkward silence", "Starting over",
+];
 const $ = (s) => document.querySelector(s);
 const video = $("#cam");
 const ink = $("#ink").getContext("2d", { willReadFrequently: true });
@@ -49,9 +59,14 @@ const me = {
 };
 const players = new Map();   // id → { id, name, slot, color, ready, point, score, touching, penN, mouthN, cur, last, stream }
 const pendingStreams = new Map();
-let peer = null, isHost = false, hostConn = null, roomId = null, joined = false;
+let peer = null, isHost = false, hostConn = null, roomId = null, roomCode = null, joined = false;
+// Room codes: the host picks a code (or gets a random one); friends type it in, or use the link.
+// The connection-server id is "nosedraw-" + code, so codes don't collide with other apps.
+const PEER_PREFIX = "nosedraw-";
+const cleanCode = (c) => String(c || "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").slice(0, 20);
+let customCode = false;
 const conns = new Map();     // host only: guest id → data connection
-const G = { phase: "lobby", endsAt: 0, actP: 0, actOk: {}, rouletteUntil: 0, lastBeep: 0 };
+const G = { phase: "lobby", endsAt: 0, actP: 0, actOk: {}, rouletteUntil: 0, lastBeep: 0, prompt: "" };
 const HST = { actHold: 0, lastAct: 0, lastScores: 0, solo: false };
 const pops = [], crumbs = [];
 const pf = { x: new OneEuro(), y: new OneEuro(), mx: new OneEuro(), my: new OneEuro() };
@@ -69,6 +84,7 @@ const toCanvas = (n) => ({ x: clamp(CW / 2 + (n.x - 0.5) * CFG.gain * CW, 0, CW)
 const biteRadius = (j) => lerp(CFG.biteMin, CFG.biteMax, clamp((j - CFG.biteOpen) / (CFG.jawMax - CFG.biteOpen)));
 const myPlayer = () => players.get(me.id);
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ============================================================ networking */
 function peerOptions() {
@@ -79,14 +95,25 @@ function peerOptions() {
 }
 function inviteLink() {
   const u = new URL(location.href);
-  u.searchParams.set("room", roomId);
+  u.searchParams.set("room", roomCode);
   return u.toString();
 }
 function onPeerError(err) {
   console.error(err);
-  if (err.type === "peer-unavailable") showFatal("Room not found. Check the link, or ask the host to create a new room.");
-  else if (err.type === "unavailable-id") createRoom();                       // room code taken → try another
+  if (err.type === "peer-unavailable") {
+    if (joined) return;
+    lobbyRetry(`No room with the code "${roomCode}". Check the code with your host.`);
+  } else if (err.type === "unavailable-id") {
+    if (customCode) lobbyRetry(`The room code "${roomCode}" is already in use — choose another one.`);
+    else createRoom();                                                         // random code taken → try another
+  }
   else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) showFatal("Can't reach the connection server. Check your internet connection and try again.");
+}
+function lobbyRetry(msg) {                 // back to the lobby form with a message
+  try { peer?.destroy(); } catch {}
+  peer = null; hostConn = null; isHost = false;
+  $("#lobby-status").textContent = msg; $("#lobby-status").classList.add("err");
+  $("#create-btn").disabled = $("#join-btn").disabled = false;
 }
 function send(msg) {                       // from me to everyone
   if (isHost) broadcast({ ...msg, from: me.id });
@@ -95,14 +122,17 @@ function send(msg) {                       // from me to everyone
 function broadcast(msg, except) { for (const [id, c] of conns) if (id !== except && c.open) c.send(msg); }
 
 // ---------- host ----------
-function createRoom() {
-  roomId = "nd-" + Math.random().toString(36).slice(2, 8);
+function createRoom(code = "") {
+  customCode = !!code;
+  roomCode = code || Math.random().toString(36).slice(2, 7);
+  roomId = PEER_PREFIX + roomCode;
   peer = new Peer(roomId, peerOptions());
   peer.on("open", (id) => {
     me.id = id; isHost = true;
     hostAddPlayer(id, me.name); hostSync();
     history.replaceState(null, "", inviteLink());
     $("#invite").classList.remove("hidden"); $("#invite-link").value = inviteLink();
+    $("#room-code").textContent = roomCode.toUpperCase();
     $("#lobby").classList.add("hidden");
     onPhase("lobby", 0);
   });
@@ -166,6 +196,11 @@ function hostTick(now) {
   if (G.phase === "lobby") {
     if (ps.length && ps.every((p) => p.ready) && (ps.length >= 2 || HST.solo)) startGame();
   } else if (G.phase === "assign") {
+    if (now >= G.endsAt) {
+      let prompt; do { prompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)]; } while (prompt === G.prompt && PROMPTS.length > 1);
+      setPhase("prompt", CFG.promptMs, { prompt });
+    }
+  } else if (G.phase === "prompt") {
     if (now >= G.endsAt) setPhase("activate", CFG.activateTimeout);
   } else if (G.phase === "activate") {
     const ok = Object.fromEntries(ps.map((p) => [p.id, !!p.touching]));
@@ -186,11 +221,13 @@ function hostTick(now) {
 
 // ---------- guest ----------
 function joinRoom(code) {
-  roomId = code;
+  roomCode = code; roomId = PEER_PREFIX + code;
   peer = new Peer(peerOptions());
   peer.on("open", (id) => {
     me.id = id;
-    hostConn = peer.connect(code, { reliable: true });
+    hostConn = peer.connect(roomId, { reliable: true });
+    const myPeer = peer;
+    setTimeout(() => { if (peer === myPeer && !joined && !hostConn?.open) lobbyRetry(`Couldn't find a room with the code "${roomCode}". Check the code with your host.`); }, 8000);
     hostConn.on("open", () => hostConn.send({ t: "hello", name: me.name }));
     hostConn.on("data", guestOnData);
     hostConn.on("close", () => { if (joined) showFatal("The host left the room."); });
@@ -496,10 +533,10 @@ function localFrame(det, now) {
 function onPhase(phase, ms = 0, data = {}) {
   const now = performance.now();
   const prev = G.phase;
-  G.phase = phase; G.endsAt = now + ms; G.lastBeep = 0;
+  G.phase = phase; G.endsAt = now + ms; G.lastBeep = 0; G.phaseStart = now;
   document.body.dataset.phase = phase;
   if (phase === "lobby") {
-    $("#podium").classList.add("hidden");
+    $("#podium").classList.add("hidden"); G.prompt = "";
     for (const p of players.values()) { p.point = null; p.score = 0; }
     me.point = null; me.ink = myPlayer()?.color || null;
     if (prev !== "lobby" || !$("#ready-btn").disabled) openHowto(prev !== "lobby");
@@ -511,6 +548,7 @@ function onPhase(phase, ms = 0, data = {}) {
     G.rouletteUntil = now + ms - 500;
     clearBoard(); sfx.tick();
   }
+  if (phase === "prompt") { G.prompt = data.prompt || ""; sfx.go(); }
   if (phase === "activate") { sfx.beep(); G.actP = 0; G.actOk = {}; }
   if (phase === "draw") {
     clearBoard(); sfx.go();
@@ -566,6 +604,7 @@ function showPodium(scores) {
       <div class="block" style="background:${p.color}">${rank}</div></div>`;
   };
   $("#podium-cols").innerHTML = col(ranked[1], 2) + col(ranked[0], 1) + col(ranked[2], 3);
+  $("#podium-prompt").textContent = G.prompt ? `The prompt was “${G.prompt}”` : "";
   $("#podium-rest").textContent = ranked[3] ? `4th · ${ranked[3].name} · ${fmt(ranked[3].score || 0)} px` : "";
   $("#again-btn").classList.toggle("hidden", !isHost);
   $("#podium-status").textContent = isHost ? "" : "Waiting for the host to start a new round…";
@@ -591,15 +630,20 @@ function confetti() {
 /* ============================================================ HUD + board overlay */
 function updateHud(now) {
   const n = players.size, left = Math.max(0, Math.ceil((G.endsAt - now) / 1000));
-  const phaseName = { lobby: `Lobby · ${n}/4`, assign: "Pen points", activate: "Get ready", draw: "✏️ Draw!", eat: "😋 Eat!", results: "Results" }[G.phase];
+  const phaseName = { lobby: `Lobby · ${n}/4`, assign: "Pen points", prompt: "🎨 Prompt", activate: "Get ready", draw: "✏️ Draw!", eat: "😋 Eat!", results: "Results" }[G.phase];
   $("#phase-pill").textContent = phaseName;
   const timed = G.phase === "draw" || G.phase === "eat";
   $("#timer-pill").textContent = timed ? `⏱ ${left}s` : "⏱ —";
   $("#timer-pill").classList.toggle("hurry", timed && left <= 5);
   if (timed && left <= 3 && left > 0 && left !== G.lastBeep) { G.lastBeep = left; sfx.beep(); }
   const pt = me.point ? pointLabel(me.point).toUpperCase() : "";
+  // the prompt sits in the big banner (“Draw this: …”); your own instructions go in the line below
+  const hasPrompt = !!G.prompt && ["prompt", "activate", "draw", "eat", "results"].includes(G.phase) && !(G.phase === "prompt" && now - G.phaseStart < 1200);
+  $("#draw-this").classList.toggle("hidden", !hasPrompt);
+  const bt = hasPrompt ? `“${G.prompt}”` : "";
   let banner = "Waiting for players…";
   if (G.phase === "lobby") banner = "Everyone reads How to play, then presses Start";
+  else if (G.phase === "prompt") banner = `Get ready to draw this with your ${pt}`;
   else if (G.phase === "assign") banner = now < G.rouletteUntil ? "🎲 Picking everyone's pen point…" : `Your pen point: ${pt}`;
   else if (G.phase === "activate") banner = `☝️ Point at your ${pt} and hold it there!`;
   else if (G.phase === "draw") banner = me.penOn
@@ -607,7 +651,10 @@ function updateHud(now) {
     : `⏸ Pen OFF — move to a new spot, then touch your ${pt} to draw again`;
   else if (G.phase === "eat") banner = "😋 EAT the drawing! Open & close your mouth — bigger bites eat more";
   else if (G.phase === "results") banner = "🏆 Results";
-  $("#banner").textContent = banner;
+  if (hasPrompt) { $("#banner").textContent = bt; $("#subline").textContent = banner; }
+  else { $("#banner").textContent = banner; $("#subline").textContent = ""; }
+  $("#subline").classList.toggle("hidden", !hasPrompt);
+  $("#banner").classList.toggle("prompt", hasPrompt);
 
   // big message in the middle of the canvas
   let html = "";
@@ -615,6 +662,11 @@ function updateHud(now) {
     html = now < G.rouletteUntil
       ? `<div><div class="lbl">Your pen point is…</div><div class="point">🎲 ${pointLabel(BODY_POINTS[Math.floor(now / 90) % BODY_POINTS.length].key)}</div></div>`
       : `<div><div class="lbl">Your pen point is</div><div class="point">${pointLabel(me.point || "")}!</div></div>`;
+  } else if (G.phase === "prompt") {
+    html = now - G.phaseStart < 1200
+      ? `<div><div class="lbl">Your drawing prompt is…</div><div class="num">🎨</div></div>`
+      : `<div class="prompt-reveal"><div class="lbl">Draw this:</div><div class="prompt-big">“${esc(G.prompt)}”</div>
+         <div class="small">with your ${pointLabel(me.point || "")} · you'll have ${CFG.drawSec} seconds</div></div>`;
   } else if (G.phase === "activate") {
     const waiting = [...players.values()].filter((p) => !G.actOk[p.id]).map((p) => p.name);
     const num = G.actP > 0 ? Math.max(1, Math.ceil(3 * (1 - G.actP))) : "☝️";
@@ -687,20 +739,30 @@ function loop() {
 async function boot() {
   buildTiles(); fitBoard();
   addEventListener("resize", fitBoard);
-  const code = Q.get("room");
-  const nameIn = $("#name");
+  const boardFit = new ResizeObserver(fitBoard); boardFit.observe($("#board-wrap"));   // re-fit when the prompt lines appear
+  const nameIn = $("#name"), codeIn = $("#code");
   nameIn.value = localStorage.getItem("nd-name") || "";
-  if (code) { $("#create-btn").classList.add("hidden"); $("#join-btn").classList.remove("hidden"); $("#join-btn").textContent = `Join room ${code}`; }
+  const linkCode = cleanCode(Q.get("room"));
+  if (linkCode) { codeIn.value = linkCode; $("#join-btn").classList.add("primary-strong"); }   // opened from an invite link
   const go = (fn) => {
     me.name = nameIn.value.trim() || "Player";
     localStorage.setItem("nd-name", me.name);
     audioInit();
     $("#create-btn").disabled = $("#join-btn").disabled = true;
-    $("#lobby-status").textContent = "Connecting…";
+    $("#lobby-status").textContent = "Connecting…"; $("#lobby-status").classList.remove("err");
     fn();
   };
-  $("#create-btn").onclick = () => go(createRoom);
-  $("#join-btn").onclick = () => go(() => joinRoom(code));
+  $("#create-btn").onclick = () => {
+    const c = cleanCode(codeIn.value);
+    if (codeIn.value.trim() && c.length < 3) { $("#lobby-status").textContent = "Room codes need at least 3 letters or numbers."; return; }
+    go(() => createRoom(c));
+  };
+  $("#join-btn").onclick = () => {
+    const c = cleanCode(codeIn.value);
+    if (c.length < 3) { $("#lobby-status").textContent = "Type the room code your host gave you."; codeIn.focus(); return; }
+    go(() => joinRoom(c));
+  };
+  codeIn.addEventListener("keydown", (e) => { if (e.key === "Enter") $("#join-btn").click(); });
   $("#ready-btn").onclick = () => pressReady(false);
   $("#solo-btn").onclick = () => pressReady(true);
   $("#copy-btn").onclick = () => { navigator.clipboard?.writeText($("#invite-link").value); toast("🔗 Link copied!"); };

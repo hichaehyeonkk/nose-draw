@@ -596,7 +596,8 @@ async function start() {
     detect = makeDetector(video, trackers);
   } catch (e) {
     console.error(e);
-    st.textContent = "Couldn't start: " + (e.message || e) + " — check camera permission and internet connection.";
+    st.textContent = "Couldn't start: " + (e.message || e) + " — check camera permission and internet connection. "
+      + "(Opened inside Claude? The camera is blocked there — play it at hichaehyeonkk.github.io/nose-draw or with VS Code Live Server.)";
     retry.classList.remove("hidden"); return;
   }
   S.phase = "ready";

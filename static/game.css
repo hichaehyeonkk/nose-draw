@@ -142,3 +142,58 @@ body.game {
   opacity: 0; transition: .25s; pointer-events: none;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ================= Nose Draw Together (team.html) ================= */
+.top-right { display: flex; gap: 10px; align-items: center; }
+.pill.mic { cursor: pointer; font: inherit; font-weight: 800; font-size: 15px; color: #fff; min-width: 0; }
+.pill.mic.off { background: #ff3b5c; }
+.confetti-full { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; }
+
+#meeting, #verdict {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+  padding: 22px 28px; color: var(--ink); background: rgba(255,255,255,.96); text-align: center;
+}
+#meeting h3 { margin: 0; font-size: 24px; }
+.m-tip { margin: 6px 0 10px; color: var(--muted); font-size: 14px; }
+.m-answer { font-size: 18px; font-weight: 700; padding: 10px 22px; border-radius: 14px; background: #f3f0fc; margin-bottom: 12px; }
+.m-answer.set { background: #6c3fe0; color: #fff; }
+.m-answer b { font-size: 26px; text-transform: uppercase; letter-spacing: .02em; }
+.m-search { display: flex; gap: 8px; width: min(520px, 100%); }
+.m-search input { flex: 1; padding: 10px 14px; border-radius: 12px; border: 2px solid #e4e0f3; font: inherit; font-size: 15px; }
+.m-search .ghost { padding: 8px 16px; font-size: 14px; }
+.m-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: flex-start; margin: 12px 0; width: 100%; }
+.chip { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 99px; border: 0; background: #f0edfa; color: var(--ink); cursor: pointer; }
+.chip:disabled { cursor: default; opacity: .75; }
+.chip.on { background: #6c3fe0; color: #fff; opacity: 1; }
+.m-none { color: var(--muted); font-size: 14px; }
+
+#verdict { justify-content: center; gap: 6px; }
+.v-robot { font-size: 84px; animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+.v-think { font-size: 30px; font-weight: 800; }
+.v-think b { color: #6c3fe0; text-transform: uppercase; }
+.v-title { font-size: 46px; font-weight: 900; }
+.v-title.win { color: #16a34a; }
+.v-title.lose { color: #e11d48; }
+.v-sub { font-size: 18px; margin-bottom: 10px; }
+.v-sub b { text-transform: uppercase; }
+.v-list { width: min(520px, 100%); display: grid; gap: 6px; margin-bottom: 14px; }
+.v-row { position: relative; display: flex; justify-content: space-between; padding: 8px 14px; border-radius: 10px; background: #f3f2f7; overflow: hidden; font-weight: 700; color: var(--muted); }
+.v-row.top { color: var(--ink); }
+.v-row.hit { outline: 3px solid #16a34a; }
+.v-row i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(108, 63, 224, .18); }
+.v-row span, .v-row em { position: relative; font-style: normal; }
+.v-actions { display: flex; gap: 10px; align-items: center; }
+
+/* ---------- party game: room code + prompt ---------- */
+.lobby-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.hint-line { font-size: 12.5px; color: var(--muted); margin: 12px 0 0; line-height: 1.45; }
+.status.err { color: #e11d48; font-weight: 700; }
+.room-code-box { display: flex; flex-direction: column; align-items: center; padding: 12px; margin-bottom: 10px; border-radius: 14px; background: #f3f0fc; }
+.room-code-box b { font-size: 34px; letter-spacing: .12em; color: #6c3fe0; }
+.room-code-box small { color: var(--muted); font-weight: 600; }
+.draw-this { margin-top: 10px; font-size: 26px; font-weight: 900; }
+body.game .banner.prompt { margin-top: 6px; font-size: 30px; padding: 14px 22px; }
+.subline { margin: -4px 0 10px; font-size: 15px; font-weight: 700; color: rgba(255,255,255,.92); text-align: center; }
+#center-msg .prompt-reveal { padding: 0 40px; }
+#center-msg .prompt-big { font-size: 60px; line-height: 1.1; color: #6c3fe0; margin: 6px 0 10px; }

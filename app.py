@@ -37,6 +37,12 @@ def game():
     return send_from_directory(BASE_DIR, "game.html")
 
 
+@app.route("/team.html")
+def team():
+    # the cooperative game (the AI judge guesses the team's drawing)
+    return send_from_directory(BASE_DIR, "team.html")
+
+
 @app.after_request
 def allow_live_server(resp):
     # lets the page opened by Live Server (port 5500) save drawings through this server

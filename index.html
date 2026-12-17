@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nose Draw</title>
+  <meta name="claude:search" content="Nose Draw is a hands-free drawing app: a webcam and face tracking turn your nose into a pen, with mouth, blinks, shrugs and finger gestures as the controls. It also includes two multiplayer games joined by link: a party game where you eat the drawing, and a team game where an AI has to guess what the team drew. The page shows a mirrored camera view with a floating toolbar." />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="static/style.css" />
 </head>
@@ -46,7 +47,10 @@
       <h1>Are you ready to Nose Draw?</h1>
       <p class="sub">Activate your nose with touching your nose with your index finger</p>
       <p id="intro-status" class="status">Starting camera…</p>
-      <a class="party-link" href="game.html">🎮 Play the party game with friends (up to 4) →</a>
+      <div class="party-links">
+        <a class="party-link" href="game.html">🎮 Party game: eat the drawing (up to 4) →</a>
+        <a class="party-link team" href="team.html">🤝 Team game: make the AI guess (up to 4) →</a>
+      </div>
       <button id="start-btn" class="hidden">Try again</button>
     </div>
   </section>

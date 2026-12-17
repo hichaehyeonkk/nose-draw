@@ -2,9 +2,10 @@
 
 A hands-free drawing prototype: your nose is the pen, your face and body are the controls.
 
-Two pages:
+Three pages:
 - **`index.html` — Solo drawing** (plain mode): your nose is the pen.
-- **`game.html` — Nose Draw Party**: a 2–4 player game, joined by link.
+- **`game.html` — Nose Draw Party**: a 2–4 player competitive game, joined by link (draw with random body parts, then eat the drawing).
+- **`team.html` — Nose Draw Together**: a 2–4 player team game, joined by link (draw one picture together; an AI has to guess it).
 
 ## Run
 
@@ -24,17 +25,30 @@ The camera only works on 127.0.0.1 / localhost. An internet connection is needed
 
 ## Nose Draw Party (game.html)
 
-1. One player opens `game.html`, types a name and presses **Create a room**. The **How to play** popup shows an invite link — send it to up to 3 friends.
-2. Everyone reads How to play and presses **Got it — Start!**. The game starts when everyone in the room is ready (a host alone can use *Start alone (test)*).
-3. **Pen points**: every player gets a different random body part (shoulder, eye, ear, mouth, tongue, forehead, chin, top of the head). It's shown on your face tile and next to your cursor on the canvas.
-4. **Activate**: everyone points their index finger at their own pen point. When all players are pointing, a 3-2-1 countdown runs (it restarts if someone lets go; after 20 s the game starts anyway).
-5. **Draw — 60 s** on the shared canvas with your pen point. The pen starts ON; **touch your pen point with your index finger to turn the pen OFF / ON** (lift it to move to a new spot). Drawing pauses while your finger is near the pen point. Open your mouth for thicker lines; point at something in your room and hold to pick its color.
-6. **Eat — 10 s**: open and close your mouth to bite the drawing. Bigger bites eat more. What you eat turns into your player color, and each bite shows "+N px".
-7. **Podium**: 1st, 2nd and 3rd by pixels eaten. The host can press **Play again**.
+1. **Host**: open `game.html`, type a name and a **room code** of your choice (e.g. `pizza7` — or leave it empty for a random one), press **Create a room**. The code is shown big at the top of the How to play popup, with an invite link under it.
+2. **Friends** (up to 3): open `game.html`, type their name and the host's **room code**, press **Join room** — or just open the invite link. A code that's already in use, or one that doesn't exist, gets a clear message.
+3. Everyone reads How to play and presses **Got it — Start!** (a host alone can use *Start alone (test)*).
+4. **Pen points**: every player gets a different random body part (shoulder, eye, ear, mouth, tongue, forehead, chin, top of the head), shown on their face tile and next to their cursor.
+5. **Prompt**: an abstract prompt appears for 5 s — e.g. “Loneliness”, “A Monday morning”, “Last night's dream”. It stays on screen as **Draw this: “…”** for the rest of the round. Edit the list in `PROMPTS` at the top of `static/game.js`.
+6. **Activate**: everyone points their index finger at their own pen point. When all are pointing, a 3-2-1 countdown runs (restarts if someone lets go; after 20 s the game starts anyway).
+7. **Draw the prompt — 60 s** with your pen point. The pen starts ON; touch your pen point with your index finger to turn it OFF / ON. Open your mouth for thicker lines; point at something in your room and hold to pick its color.
+8. **Eat — 10 s**: open and close your mouth to bite the drawing. What you eat turns into your player color, and each bite shows "+N px".
+9. **Podium**: 1st, 2nd and 3rd by pixels eaten, with the prompt shown. The host can press **Play again**.
 
 Test timings with URL parameters, e.g. `game.html?draw=20&eat=5` (the invite link keeps them).
 
 How it connects: browser-to-browser (WebRTC) through the free PeerJS connection service, so it also works from GitHub Pages — no game server needed. The room creator's browser is the "host" that runs the clock and counts pixels; if the host leaves, the room ends. Most home/office networks work; some strict networks (some university or corporate Wi-Fi) block direct connections — then try another network or a phone hotspot.
+
+## Nose Draw Together (team.html)
+
+1. One player creates a room and shares the link (2–4 players). Everyone reads **How to play** and presses Start. Camera **and microphone** are on so the team can talk (🎤 button to mute).
+2. **Team meeting — 1 min**: agree on one thing to draw. The host picks it from the list of things the AI knows (search or 🎲 Random); everyone sees the choice. The host can start early with *We're ready — start drawing*.
+3. **Draw together — 3 min** on one shared canvas, everyone with their nose: touch your nose = pen on/off, open mouth = thicker, point & hold = pick a color from your room, stay still + blink twice = eraser (eat the drawing), touch your nose = back to the pen. Everyone shows two thumbs up to finish early.
+4. **AI judge**: a doodle-recognition model guesses the drawing. If the team's answer — or something very close (e.g. fish ↔ whale, house ↔ barn) — is in its **top 3 guesses, the whole team wins**; otherwise everyone loses.
+
+The AI judge is **DoodleNet** (ml5.js, MIT license), trained on Google's *Quick, Draw!* doodles. It runs free in the host's browser (no API key) and knows 345 everyday things — which is why the answer is picked from its list. Model files: `static/models/doodlenet/`.
+
+Test timings: `team.html?meet=20&draw=60`.
 
 ## Gestures (solo drawing)
 
@@ -63,7 +77,11 @@ app.py                Flask server (serves both pages + save API)
 static/core.js        Shared: MediaPipe tracking, gesture helpers, body points, eyedropper, sounds
 static/main.js        Solo drawing logic
 static/game.js        Party game: rooms, phases, shared canvas, eating & scoring
-static/game.css       Party game styles
+static/game.css       Styles for both multiplayer games
+team.html             Nose Draw Together (team game)
+static/team.js        Team game: meeting, shared drawing, AI judging
+static/judge.js       AI judge (DoodleNet): prepares the drawing, top guesses, win check
+static/models/        DoodleNet model files (MIT, ml5.js)
 static/style.css      Styles
 drawings/             Finished drawings (Flask mode)
 ```

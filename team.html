@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nose Draw Together</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="static/game.css" />
+  <!-- PeerJS: browser-to-browser connections (video, voice + game data), no game server needed -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+</head>
+<body class="game team" data-phase="lobby">
+  <video id="cam" playsinline muted></video>
+
+  <main id="stage">
+    <header class="g-top">
+      <div class="pill" id="phase-pill">Lobby</div>
+      <h1 class="g-title">🤝 Nose Draw Together</h1>
+      <div class="top-right">
+        <button id="mic-btn" class="pill mic hidden">🎤 Mic on</button>
+        <div class="pill" id="timer-pill">⏱ —</div>
+      </div>
+    </header>
+    <div class="banner" id="banner">Waiting for players…</div>
+    <div id="board-wrap">
+      <div id="board">
+        <canvas id="ink" width="1280" height="720"></canvas>
+        <canvas id="fx" width="1280" height="720"></canvas>
+        <div id="center-msg"></div>
+
+        <!-- team meeting: decide what to draw -->
+        <div id="meeting" class="hidden">
+          <h3>🗣 Team meeting — what will you draw together?</h3>
+          <p class="m-tip">Talk it over. The AI judge only knows these 345 things, so pick one of them.</p>
+          <div class="m-answer" id="m-answer">The host hasn't picked yet</div>
+          <div class="m-search"><input id="m-q" placeholder="Search ideas… (fish, house, bicycle)" autocomplete="off" /><button id="m-rand" class="ghost">🎲 Random</button></div>
+          <div class="m-list" id="m-list"></div>
+          <button id="m-go" class="primary hidden">We're ready — start drawing</button>
+        </div>
+
+        <!-- AI verdict -->
+        <div id="verdict" class="hidden"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="tiles"></footer>
+
+  <section id="lobby" class="overlay">
+    <div class="card">
+      <div class="big-emoji">🤝👃🤖</div>
+      <h2>Nose Draw Together</h2>
+      <p class="sub">One team, one drawing, drawn with your noses. Can the AI guess what you drew? 2–4 players.</p>
+      <label class="field">Your name <input id="name" maxlength="14" placeholder="e.g. Julia" autocomplete="off" /></label>
+      <button id="create-btn" class="primary" disabled>Create a room</button>
+      <button id="join-btn" class="primary hidden" disabled>Join room</button>
+      <p id="lobby-status" class="status">Starting camera and microphone…</p>
+      <a class="back" href="index.html">← Solo drawing</a> · <a class="back" href="game.html">Party game</a>
+    </div>
+  </section>
+
+  <section id="howto" class="overlay hidden">
+    <div class="card howto">
+      <h2>How to play</h2>
+      <ol class="steps">
+        <li><span>🗣</span><div><b>Team meeting — 1 minute.</b> Talk (your mic is on) and agree on ONE thing to draw together. The host picks it from the list of things the AI knows.</div></li>
+        <li><span>👃</span><div><b>Draw together — 3 minutes</b> on one shared canvas. Your nose is the pen: touch your nose with your index finger to turn it on/off, open your mouth for thicker lines, point at something in your room and hold to pick its color. Stay still and blink twice to switch to the eraser (eat the drawing); touch your nose to go back to the pen.</div></li>
+        <li><span>👍</span><div><b>Done early?</b> Everyone shows two thumbs up.</div></li>
+        <li><span>🤖</span><div><b>The AI judge guesses what you drew.</b> If your answer (or something very close) is in its top 3 guesses, the <b>whole team wins</b>. If not, everyone loses!</div></li>
+      </ol>
+      <div id="invite" class="invite hidden">
+        <span>Invite your team with this link:</span>
+        <div class="invite-row"><input id="invite-link" readonly /><button id="copy-btn">Copy</button></div>
+      </div>
+      <div id="ready-list"></div>
+      <div class="howto-actions">
+        <button id="ready-btn" class="primary">Got it — Start!</button>
+        <button id="solo-btn" class="ghost hidden">Start alone (test)</button>
+      </div>
+      <p class="status" id="howto-status"></p>
+      <p class="status" id="judge-status"></p>
+    </div>
+  </section>
+
+  <section id="fatal" class="overlay hidden"><div class="card"><h2>😕</h2><p id="fatal-msg"></p><a class="primary" href="team.html">Back to start</a></div></section>
+  <canvas id="confetti" class="confetti-full"></canvas>
+  <div id="toast"></div>
+
+  <script type="module" src="static/team.js"></script>
+</body>
+</html>

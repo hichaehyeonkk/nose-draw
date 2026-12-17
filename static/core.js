@@ -35,10 +35,15 @@ export class OneEuro {        // jitter filter for cursors
 }
 
 /* ------------------------------------------------------------ camera + MediaPipe */
-export async function startCamera(video) {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 }, facingMode: "user" }, audio: false,
-  });
+export async function startCamera(video, { audio = false } = {}) {
+  const v = { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 }, facingMode: "user" };
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: audio ? { echoCancellation: true, noiseSuppression: true } : false });
+  } catch (e) {
+    if (!audio) throw e;
+    stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false });   // no mic → video only
+  }
   video.srcObject = stream; video.muted = true; await video.play();
   return stream;
 }
